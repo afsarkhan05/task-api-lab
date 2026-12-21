@@ -32,6 +32,20 @@ spring:
       time-to-live: 600000 # Optional: default 10-minute TTL in milliseconds
 
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+    prometheus:
+      access: unrestricted
+  metrics:
+    tags:
+      application: ${spring.application.name:task-service}
+
 logging:
   level:
     org.springframework.cache: TRACE

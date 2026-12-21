@@ -42,7 +42,7 @@ mvn clean install -DexcludedGroups=integration
 
 Application: http://localhost:8080  
 Swagger UI: http://localhost:8080/swagger-ui/index.html
-
+Prometheus: http://localhost:9090
 
 ## REST endpoints
 
@@ -99,6 +99,8 @@ docker exec -it app-redis redis-cli FLUSHALL
 
 docker exec -it app-redis redis-cli KEYS '*'
 ```
+
+
 ## Learning milestones
 
 1. REST CRUD + PostgreSQL + validation + Flyway
