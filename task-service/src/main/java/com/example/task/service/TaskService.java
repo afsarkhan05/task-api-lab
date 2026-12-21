@@ -9,11 +9,15 @@ import com.example.task.entity.TaskPriority;
 import com.example.task.entity.TaskStatus;
 import com.example.task.exception.TaskNotFoundException;
 import com.example.task.repository.TaskRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.lang.invoke.MethodHandles;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -21,6 +25,8 @@ import org.springframework.data.domain.Pageable;
 @Service
 @Transactional
 public class TaskService {
+
+    private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
     private final TaskRepository repository;
 
     public TaskService(TaskRepository repository) {
@@ -38,7 +44,9 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(value = "tasks", key = "#p0", unless = "#result == null")
     public TaskResponse findById(UUID id) {
+        log.info("############ THis get using Database and NOT Redis Cache #######");
         return TaskResponse.from(getTask(id));
     }
     private Task getTask(UUID id) {

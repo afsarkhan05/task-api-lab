@@ -93,6 +93,12 @@ SELECT * FROM tasks;
 ```bash
 mvn -pl task-service clean test (Run integration tests)
 ```
+
+```bash
+docker exec -it app-redis redis-cli FLUSHALL
+
+docker exec -it app-redis redis-cli KEYS '*'
+```
 ## Learning milestones
 
 1. REST CRUD + PostgreSQL + validation + Flyway

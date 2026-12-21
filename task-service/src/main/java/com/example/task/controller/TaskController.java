@@ -8,10 +8,13 @@ import com.example.task.entity.TaskPriority;
 import com.example.task.entity.TaskStatus;
 import com.example.task.service.TaskService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.lang.invoke.MethodHandles;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
+
+    private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
     private final TaskService service;
 
     public TaskController(TaskService service) {
@@ -58,6 +63,7 @@ public class TaskController {
 
     @GetMapping("/{id}")
     public TaskResponse findById(@PathVariable("id") UUID id) {
+        log.info("UUID is ####### "+ id);
         return service.findById(id);
     }
 
