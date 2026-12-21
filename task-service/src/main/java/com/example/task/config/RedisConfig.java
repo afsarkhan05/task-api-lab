@@ -1,17 +1,17 @@
 package com.example.task.config;
 
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.example.task.dto.ProductDtos;
+import com.example.task.dto.TaskResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
+import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
@@ -22,54 +22,34 @@ import java.time.Duration;
 public class RedisConfig {
 
     @Bean
-    public RedisCacheConfiguration cacheConfiguration() {
-        GenericJackson2JsonRedisSerializer serializer = createJsonSerializer();
+    public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+        ObjectMapper mapper = new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
+        return RedisCacheManager.builder(connectionFactory)
+                .cacheDefaults(defaultConfig())
+                .withCacheConfiguration("products", typedCacheConfig(mapper, ProductDtos.ProductResponse.class, Duration.ofMinutes(10)))
+                .withCacheConfiguration("tasks", typedCacheConfig(mapper, TaskResponse.class, Duration.ofMinutes(5)))
+                .build();
+    }
+
+    private <T> RedisCacheConfiguration typedCacheConfig(ObjectMapper mapper, Class<T> type, Duration ttl) {
+        Jackson2JsonRedisSerializer<T> serializer = new Jackson2JsonRedisSerializer<>(mapper, type);
+        return defaultConfig()
+                .entryTtl(ttl)
+                .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(serializer));
+    }
+
+    private RedisCacheConfiguration defaultConfig() {
         return RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(10))
                 .disableCachingNullValues()
                 .serializeKeysWith(
-                        RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))
-                .serializeValuesWith(
-                        RedisSerializationContext.SerializationPair.fromSerializer(serializer));
-    }
-
-    @Bean
-    public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory connectionFactory) {
-        RedisTemplate<String, Object> template = new RedisTemplate<>();
-        template.setConnectionFactory(connectionFactory);
-
-        GenericJackson2JsonRedisSerializer serializer = createJsonSerializer();
-
-        template.setKeySerializer(new StringRedisSerializer());
-        template.setHashKeySerializer(new StringRedisSerializer());
-        template.setValueSerializer(serializer);
-        template.setHashValueSerializer(serializer);
-        template.afterPropertiesSet();
-        return template;
-    }
-
-    private GenericJackson2JsonRedisSerializer createJsonSerializer() {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-
-        BasicPolymorphicTypeValidator ptv = BasicPolymorphicTypeValidator.builder()
-                .allowIfSubType("com.example.task") // Covers TaskResponse and all future records in your package
-                .allowIfSubType("java.util")
-                .allowIfSubType("java.time")
-                .build();
-
-        // EVERYTHING ensures final classes (including Java records) include "@class" type info
-        mapper.activateDefaultTyping(
-                ptv,
-                ObjectMapper.DefaultTyping.EVERYTHING,
-                JsonTypeInfo.As.PROPERTY
-        );
-
-        return new GenericJackson2JsonRedisSerializer(mapper);
+                        RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()));
     }
 }
+
 
 
 

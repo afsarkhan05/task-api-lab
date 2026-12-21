@@ -15,7 +15,6 @@ spring:
   flyway:
     enabled: true
 
-
   data:
     redis:
       host: localhost # Change to 'redis' if your Spring Boot app also runs inside Docker Compose
