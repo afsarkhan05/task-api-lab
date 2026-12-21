@@ -31,6 +31,13 @@ docker compose ps
 ```bash
 mvn clean package
 mvn -pl task-service spring-boot:run
+
+#Run everything (including Testcontainers): 
+mvn clean install
+# Skip Testcontainers (fast build): 
+mvn clean install -Pskip-integration
+# Skip via CLI property without a profile: 
+mvn clean install -DexcludedGroups=integration
 ```
 
 Application: http://localhost:8080  

@@ -10,6 +10,11 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>task-service</artifactId>
+
+    <properties>
+        <test.exclude.tags></test.exclude.tags>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -92,7 +97,24 @@
                     </image>
                 </configuration>-->
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- Reads the property below; empty by default so all tests run -->
+                    <excludedGroups>${test.exclude.tags}</excludedGroups>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>skip-integration</id>
+            <properties>
+                <test.exclude.tags>integration</test.exclude.tags>
+            </properties>
+        </profile>
+    </profiles>
 
 </project>
