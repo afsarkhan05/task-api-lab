@@ -16,17 +16,21 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
 import java.net.URI;
+import com.example.task.service.ProductCacheMetrics;
 
 @RestController
 @RequestMapping("/api/v1/products")
 public class ProductController {
 
     private final ProductService service;
+    private final ProductCacheMetrics cacheMetrics;
 
-    public ProductController(ProductService service) {
+    public ProductController(
+            ProductService service,
+            ProductCacheMetrics cacheMetrics) {
         this.service = service;
+        this.cacheMetrics = cacheMetrics;
     }
 
     @PostMapping
@@ -41,6 +45,7 @@ public class ProductController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponse> getById(@PathVariable("id") Long id) {
+        cacheMetrics.recordRequest();
         return ResponseEntity.ok(service.getById(id));
     }
 

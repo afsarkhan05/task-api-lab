@@ -1,0 +1,27 @@
+spring:
+  cache:
+    type: redis
+    redis:
+      time-to-live: 15000
+
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
+      connection-timeout: 2000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+app:
+  cache:
+    products:
+      ttl: 15s

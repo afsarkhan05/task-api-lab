@@ -1,4 +1,6 @@
 spring:
+  profiles:
+    active: lab
   application:
     name: task-service
   datasource:

@@ -43,6 +43,7 @@ mvn clean install -DexcludedGroups=integration
 Application: http://localhost:8080  
 Swagger UI: http://localhost:8080/swagger-ui/index.html
 Prometheus: http://localhost:9090
+Grafana: http://localhost:3000
 
 ## REST endpoints
 
@@ -109,3 +110,35 @@ docker exec -it app-redis redis-cli KEYS '*'
 4. gRPC contract and call
 5. Kafka producer/consumer + delivery trade-offs
 6. Docker packaging, integration tests and observability
+
+## Grafana Details:
+
+```bash 
+sum(rate(product_cache_requests_total[1m])) # all request
+sum(rate(product_cache_misses_total[1m])) # cache rebuild rate
+increase(product_cache_misses_total[5m]) # Cache loader execution (stats)
+
+
+```
+
+```bash
+
+histogram_quantile(
+  0.95,
+  sum by (le) (
+    rate(http_server_requests_seconds_bucket{
+      uri="/api/v1/products/{id}",
+      method="GET",
+      status="200"
+    }[5m])
+  )
+) * 1000
+  
+for i in {1..100}; do
+curl -s -o /dev/null \
+http://localhost:8080/api/v1/products/YOUR_PRODUCT_ID
+sleep 0.2
+done
+
+
+```

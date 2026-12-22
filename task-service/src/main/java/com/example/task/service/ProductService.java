@@ -12,15 +12,18 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import io.micrometer.core.instrument.Timer;
 
 @Service
 @Transactional(readOnly = true)
 public class ProductService {
 
     private final ProductRepository repository;
+    private final ProductCacheMetrics cacheMetrics;
 
-    public ProductService(ProductRepository repository) {
+    public ProductService(ProductRepository repository, ProductCacheMetrics cacheMetrics) {
         this.repository = repository;
+        this.cacheMetrics = cacheMetrics;
     }
 
     @Transactional
@@ -39,11 +42,29 @@ public class ProductService {
         return ProductResponse.from(repository.save(product));
     }
 
-    @Cacheable(value = "products", key = "#p0")
+    /*@Cacheable(value = "products", key = "#p0")
     public ProductResponse getById(Long id) {
         return repository.findById(id)
                 .map(ProductResponse::from)
                 .orElseThrow(() -> new ProductNotFoundException("Product not found with id: " + id));
+    }*/
+    @Cacheable(value = "products", key = "#p0")
+    public ProductResponse getById(Long id) {
+        Timer.Sample sample = cacheMetrics.startRebuild();
+        try {
+            return repository.findById(id)
+                    .map(ProductResponse::from)
+                    .orElseThrow(() ->
+                            new ProductNotFoundException(
+                                    "Product not found with id: " + id));
+
+        } catch (RuntimeException exception) {
+            cacheMetrics.recordRebuildFailure();
+            throw exception;
+
+        } finally {
+            cacheMetrics.finishRebuild(sample);
+        }
     }
 
     public Page<ProductResponse> listActive(Pageable pageable) {

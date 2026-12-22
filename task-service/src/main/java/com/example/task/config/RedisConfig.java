@@ -16,20 +16,25 @@ import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 @EnableCaching
 public class RedisConfig {
 
+
     @Bean
-    public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+    public RedisCacheManager cacheManager(
+            RedisConnectionFactory connectionFactory,
+            @Value("${app.cache.products.ttl:10m}") Duration productsTtl) {
+
         ObjectMapper mapper = new ObjectMapper()
                 .registerModule(new JavaTimeModule())
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaultConfig())
-                .withCacheConfiguration("products", typedCacheConfig(mapper, ProductDtos.ProductResponse.class, Duration.ofMinutes(10)))
+                .withCacheConfiguration("products", typedCacheConfig(mapper, ProductDtos.ProductResponse.class, productsTtl))
                 .withCacheConfiguration("tasks", typedCacheConfig(mapper, TaskResponse.class, Duration.ofMinutes(5)))
                 .build();
     }
